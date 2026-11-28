@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Bold,
   Italic,
@@ -13,6 +13,8 @@ import {
   Link2,
   Minus,
   Pilcrow,
+  Check,
+  X,
 } from 'lucide-react';
 
 interface RichTextEditorProps {
@@ -41,6 +43,11 @@ export default function RichTextEditor({
   className = '',
 }: RichTextEditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const linkUrlInputRef = useRef<HTMLInputElement>(null);
+  const savedSelectionRef = useRef<{ start: number; end: number }>({ start: 0, end: 0 });
+  const [linkModalOpen, setLinkModalOpen] = useState(false);
+  const [linkTextInput, setLinkTextInput] = useState('');
+  const [linkUrlInput, setLinkUrlInput] = useState('');
 
   const focusAndRestoreSelection = (start: number, end: number) => {
     requestAnimationFrame(() => {
@@ -276,17 +283,48 @@ export default function RichTextEditor({
     focusAndRestoreSelection(start + divider.length, start + divider.length);
   };
 
-  const insertLink = () => {
+  const openLinkEmbedder = () => {
+    if (linkModalOpen) {
+      setLinkModalOpen(false);
+      return;
+    }
     const el = textareaRef.current;
     const current = value || '';
     const start = el ? el.selectionStart ?? current.length : current.length;
     const end = el ? el.selectionEnd ?? current.length : current.length;
-    const selected = current.slice(start, end) || 'Link text';
-    const snippet = `[${selected}](https://)`;
-    const next = current.slice(0, start) + snippet + current.slice(end);
+    savedSelectionRef.current = { start, end };
+    const selected = current.slice(start, end);
+    setLinkTextInput(selected);
+    setLinkUrlInput('');
+    setLinkModalOpen(true);
+    requestAnimationFrame(() => {
+      linkUrlInputRef.current?.focus();
+    });
+  };
+
+  const applyEmbeddedLink = () => {
+    const rawUrl = linkUrlInput.trim();
+    if (!rawUrl) {
+      linkUrlInputRef.current?.focus();
+      return;
+    }
+    const normalizedUrl = /^(https?:\/\/|mailto:|tel:|\/|\?|#)/i.test(rawUrl)
+      ? rawUrl
+      : `https://${rawUrl}`;
+    const label = linkTextInput.trim() || normalizedUrl;
+    const snippet = `[${label}](${normalizedUrl})`;
+
+    const current = value || '';
+    const { start, end } = savedSelectionRef.current;
+    const safeStart = Math.max(0, Math.min(start, current.length));
+    const safeEnd = Math.max(safeStart, Math.min(end, current.length));
+    const next = current.slice(0, safeStart) + snippet + current.slice(safeEnd);
     onChange(next);
-    const urlCursorPos = start + selected.length + 3;
-    focusAndRestoreSelection(urlCursorPos, urlCursorPos + 8);
+    setLinkModalOpen(false);
+    setLinkTextInput('');
+    setLinkUrlInput('');
+    const caretAfter = safeStart + snippet.length;
+    focusAndRestoreSelection(caretAfter, caretAfter);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -359,6 +397,19 @@ export default function RichTextEditor({
                 >
                   <Bold className="w-3.5 h-3.5" />
                   <span>Bold</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={openLinkEmbedder}
+                  title="Embed Link ([Text](URL))"
+                  className={`px-2.5 py-1 rounded text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors border-l border-slate-200 dark:border-slate-800 ${
+                    linkModalOpen
+                      ? 'bg-emerald-600 text-white'
+                      : 'text-emerald-700 dark:text-emerald-400 hover:bg-emerald-600 hover:text-white'
+                  }`}
+                >
+                  <Link2 className="w-3.5 h-3.5" />
+                  <span>Link</span>
                 </button>
               </div>
             </div>
@@ -483,9 +534,13 @@ export default function RichTextEditor({
                   </button>
                   <button
                     type="button"
-                    onClick={insertLink}
-                    title="Insert Link"
-                    className="px-1.5 py-1 rounded text-[11px] text-slate-700 dark:text-slate-200 hover:bg-emerald-600 hover:text-white cursor-pointer transition-colors"
+                    onClick={openLinkEmbedder}
+                    title="Embed Link"
+                    className={`px-1.5 py-1 rounded text-[11px] cursor-pointer transition-colors ${
+                      linkModalOpen
+                        ? 'bg-emerald-600 text-white'
+                        : 'text-slate-700 dark:text-slate-200 hover:bg-emerald-600 hover:text-white'
+                    }`}
                   >
                     <Link2 className="w-3.5 h-3.5" />
                   </button>
@@ -503,6 +558,65 @@ export default function RichTextEditor({
           </div>
           )}
         </div>
+
+        {/* Inline Link Embedder Bar */}
+        {linkModalOpen && (
+          <div className="px-2.5 py-2 bg-emerald-50/80 dark:bg-emerald-950/30 border-b border-emerald-200 dark:border-emerald-800/60 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <input
+              type="text"
+              value={linkTextInput}
+              onChange={(e) => setLinkTextInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  linkUrlInputRef.current?.focus();
+                } else if (e.key === 'Escape') {
+                  e.preventDefault();
+                  setLinkModalOpen(false);
+                }
+              }}
+              placeholder="Anchor / Link text (optional)"
+              className="sm:w-48 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+            />
+            <input
+              ref={linkUrlInputRef}
+              type="text"
+              value={linkUrlInput}
+              onChange={(e) => setLinkUrlInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  applyEmbeddedLink();
+                } else if (e.key === 'Escape') {
+                  e.preventDefault();
+                  setLinkModalOpen(false);
+                }
+              }}
+              placeholder="Paste URL (e.g. https://gsmscope.com/?phone=... or https://...)"
+              className="flex-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+            />
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={applyEmbeddedLink}
+                className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
+              >
+                <Check className="w-3.5 h-3.5" />
+                <span>Embed Link</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setLinkModalOpen(false)}
+                title="Cancel"
+                className="p-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Textarea */}
         <textarea

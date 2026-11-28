@@ -4490,12 +4490,12 @@ export default function AdminDashboardModal() {
                   </div>
                   <RichTextEditor
                     label="Article Body (Headings & Bold Text)"
-                    helperText="H1, H2, H3 & Bold text only"
+                    helperText="H1, H2, H3, Bold & Links"
                     headingsAndBodyOnly
                     rows={10}
                     value={articleForm.content}
                     onChange={(val) => setArticleForm({ ...articleForm, content: val })}
-                    placeholder="Write your article content. Use H1, H2, H3 buttons for section headings and Bold for bold text..."
+                    placeholder="Write your article content. Use H1, H2, H3 for headings, Bold for bold text, and Link to embed clickable links..."
                   />
 
                   {/* Article / Guide / Review SEO Title & Keywords Box */}

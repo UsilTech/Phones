@@ -36,6 +36,7 @@ function renderInlineFormatting(text: string, keyPrefix: string): React.ReactNod
 
   // Normalize simple inline HTML tags to markdown-compatible tokens before tokenizing
   const normalized = text
+    .replace(/<a\s+[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, '[$2]($1)')
     .replace(/<(strong|b)>(.*?)<\/\1>/gi, '**$2**')
     .replace(/<(em|i)>(.*?)<\/\1>/gi, '*$2*')
     .replace(/<code>(.*?)<\/code>/gi, '`$1`');
@@ -98,17 +99,19 @@ function renderInlineFormatting(text: string, keyPrefix: string): React.ReactNod
     } else if (token.startsWith('[')) {
       const linkMatch = token.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
       if (linkMatch) {
-        const [, label, href] = linkMatch;
-        const isExternal = /^https?:\/\//i.test(href);
+        const [, label, rawHref] = linkMatch;
+        const hrefTrimmed = rawHref.trim();
+        const safeHref = /^(https?:\/\/|mailto:|tel:|\/|\?|#)/i.test(hrefTrimmed) ? hrefTrimmed : '#';
+        const isExternal = /^https?:\/\//i.test(safeHref);
         nodes.push(
           <a
             key={key}
-            href={href}
+            href={safeHref}
             target={isExternal ? '_blank' : undefined}
             rel={isExternal ? 'noopener noreferrer' : undefined}
-            className="text-emerald-600 dark:text-emerald-400 font-semibold underline underline-offset-3 hover:text-emerald-500"
+            className="text-emerald-600 dark:text-emerald-400 font-semibold underline underline-offset-2 hover:text-emerald-500 break-words"
           >
-            {label}
+            {renderInlineFormatting(label, `${key}-lbl`)}
           </a>
         );
       } else {

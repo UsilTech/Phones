@@ -33,7 +33,7 @@ export default function NewsView() {
   const [selectedCategory, setSelectedCategory] = useState<string>(() => {
     try {
       const saved = sessionStorage.getItem('gsmscope_news_cat_v1') || 'All';
-      return ['All', 'News', 'Launch'].includes(saved) ? saved : 'All';
+      return ['All', 'News', 'Launch', 'Buying Guide'].includes(saved) ? saved : 'All';
     } catch {
       return 'All';
     }
@@ -55,18 +55,25 @@ export default function NewsView() {
     } catch {}
   }, [selectedCategory, currentPage]);
 
-  const categories = ['All', 'News', 'Launch'];
+  const categories = ['All', 'News', 'Launch', 'Buying Guide'];
 
-  // Include only News & Launch articles (excluding Reviews and Buying Guides which have dedicated sections) and sort newly added/posted articles first
+  const isBuyingGuideCategory = (cat: string) =>
+    cat === 'buying guide' ||
+    cat === 'buying guides' ||
+    cat === 'frp & servicing tools' ||
+    cat === 'charging & battery' ||
+    cat === 'tips & security';
+
+  const isNewsCategory = (cat: string) =>
+    cat === 'news' ||
+    cat === 'phone news' ||
+    cat === 'smartphone news' ||
+    cat === 'tech updates';
+
+  // Include News, Launch, and Buying Guide articles (excluding Reviews which have a dedicated Reviews section) and sort newly added/posted articles first
   const newsAndLaunchArticles = [...articles.filter((a) => {
     const cat = String(a.category || '').trim().toLowerCase();
-    return (
-      cat === 'news' ||
-      cat === 'launch' ||
-      cat === 'phone news' ||
-      cat === 'smartphone news' ||
-      cat === 'tech updates'
-    );
+    return isNewsCategory(cat) || cat === 'launch' || isBuyingGuideCategory(cat);
   })].sort((a, b) => {
     const isCustomA = !SEED_ARTICLE_IDS.has(a.id);
     const isCustomB = !SEED_ARTICLE_IDS.has(b.id);
@@ -85,7 +92,10 @@ export default function NewsView() {
     : newsAndLaunchArticles.filter(a => {
         const cat = String(a.category || '').trim().toLowerCase();
         if (selectedCategory === 'News') {
-          return cat === 'news' || cat === 'phone news' || cat === 'smartphone news' || cat === 'tech updates';
+          return isNewsCategory(cat);
+        }
+        if (selectedCategory === 'Buying Guide') {
+          return isBuyingGuideCategory(cat);
         }
         return cat === selectedCategory.toLowerCase();
       });
@@ -143,7 +153,7 @@ export default function NewsView() {
           <div className="flex items-center gap-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-4 py-2 rounded-xl text-xs">
             <div>
               <span className="text-slate-400 text-[10px] block">Articles</span>
-              <span className="font-mono font-bold text-slate-900 dark:text-white">{articles.length} Published</span>
+              <span className="font-mono font-bold text-slate-900 dark:text-white">{newsAndLaunchArticles.length} Published</span>
             </div>
             <div className="h-6 w-px bg-slate-200 dark:bg-slate-800" />
             <div>
