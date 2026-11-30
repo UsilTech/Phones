@@ -168,6 +168,9 @@ $pageTitle = !empty($wc['seoTitle'])
 $pageDescription = !empty($wc['seoDescription'])
     ? $wc['seoDescription']
     : (!empty($wc['defaultSeoDescription']) ? $wc['defaultSeoDescription'] : 'Browse smartphone specifications with current Nigerian naira and USD prices, compare devices, read technology news and find the best phones for every budget.');
+$pageKeywords = !empty($wc['seoKeywords'])
+    ? $wc['seoKeywords']
+    : (!empty($wc['defaultSeoKeywords']) ? $wc['defaultSeoKeywords'] : 'gsmscope, smartphone specs, phone prices, mobile phone reviews, buy phones');
 $canonicalUrl = $origin . '/';
 $ogType = 'website';
 $ogImage = gsmResolveAssetUrl($origin, $wc['ogImageUrl'] ?? '/assets/images/hero_flagship_phones_1792578844852.jpg');
@@ -193,6 +196,11 @@ if ($articleQuery !== '' && !empty($db['articles']) && is_array($db['articles'])
             $slugOrId = !empty($art['slug']) ? $art['slug'] : $art['id'];
             $pageTitle = !empty($art['seoTitle']) ? $art['seoTitle'] : ($art['title'] ?? 'Article');
             $pageDescription = !empty($art['seoDescription']) ? $art['seoDescription'] : ($art['summary'] ?? $pageDescription);
+            if (!empty($art['seoKeywords'])) {
+                $pageKeywords = $art['seoKeywords'];
+            } elseif (!empty($art['tags']) && is_array($art['tags'])) {
+                $pageKeywords = implode(', ', $art['tags']);
+            }
             $canonicalUrl = $origin . '/?article=' . rawurlencode($slugOrId);
             $ogType = 'article';
             $rawImg = trim((string)($art['coverImage'] ?? ''));
@@ -209,15 +217,30 @@ if ($articleQuery !== '' && !empty($db['articles']) && is_array($db['articles'])
     foreach ($db['phones'] as $ph) {
         if (gsmMatchesPhone($ph, $phoneQuery)) {
             $slugOrId = gsmCleanPhoneSlug($ph);
-            $priceUsd = isset($ph['priceUSD']) ? $ph['priceUSD'] : '';
-            $priceNgn = isset($ph['priceNGN']) ? number_format((float)$ph['priceNGN']) : '';
-            $pageTitle = !empty($ph['seoTitle'])
-                ? $ph['seoTitle']
-                : (($ph['name'] ?? 'Phone') . ' Full Specifications, Reviews & Price ($' . $priceUsd . ' / ₦' . $priceNgn . ')');
+            $phName = trim((string)($ph['name'] ?? 'Phone'));
+            $rawSeoTitle = trim((string)($ph['seoTitle'] ?? ''));
+            $isLegacyAutoTitle = ($rawSeoTitle !== '' && $rawSeoTitle === ($phName . ' Full Specifications & Price in USD / NGN'));
+            $pageTitle = ($rawSeoTitle !== '' && !$isLegacyAutoTitle)
+                ? $rawSeoTitle
+                : ($phName . ' Full Specifications');
             $kh = isset($ph['keyHighlights']) && is_array($ph['keyHighlights']) ? $ph['keyHighlights'] : array();
-            $pageDescription = !empty($ph['seoDescription'])
-                ? $ph['seoDescription']
-                : (($ph['name'] ?? 'Phone') . ' complete specifications: ' . ($kh['display'] ?? '') . ' display, ' . ($kh['processor'] ?? '') . ' processor, ' . ($kh['camera'] ?? '') . ' camera, ' . ($kh['battery'] ?? '') . ' battery, and verified price.');
+            $specParts = array_values(array_filter(array(
+                !empty($kh['display']) ? (trim((string)$kh['display']) . ' display') : '',
+                !empty($kh['processor']) ? (trim((string)$kh['processor']) . ' processor') : '',
+                !empty($kh['camera']) ? (trim((string)$kh['camera']) . ' camera') : '',
+                !empty($kh['battery']) ? (trim((string)$kh['battery']) . ' battery') : '',
+            )));
+            $defaultPhoneDesc = 'Explore full hardware specifications for ' . $phName . (!empty($specParts) ? (': ' . implode(', ', $specParts)) : '') . '.';
+            $rawSeoDesc = trim((string)($ph['seoDescription'] ?? ''));
+            $isLegacyAutoDesc = ($rawSeoDesc !== '' && preg_match('/^Explore full hardware specifications for .+ \(\d{4}\):[\s\S]*and verified price\.$/i', $rawSeoDesc));
+            $pageDescription = ($rawSeoDesc !== '' && !$isLegacyAutoDesc)
+                ? $rawSeoDesc
+                : $defaultPhoneDesc;
+            $rawSeoKeywords = trim((string)($ph['seoKeywords'] ?? ''));
+            $isLegacyAutoKeywords = ($rawSeoKeywords !== '' && $phName !== '' && strpos($rawSeoKeywords, $phName . ' price in Nigeria, ' . $phName . ' USD price') !== false);
+            $pageKeywords = ($rawSeoKeywords !== '' && !$isLegacyAutoKeywords)
+                ? $rawSeoKeywords
+                : ($phName . ', ' . $phName . ' specs, ' . $phName . ' price');
             $canonicalUrl = $origin . '/?phone=' . rawurlencode($slugOrId);
             $ogType = 'product';
             $rawImg = trim((string)($ph['image'] ?? ''));
@@ -229,7 +252,7 @@ if ($articleQuery !== '' && !empty($db['articles']) && is_array($db['articles'])
             }
             $ogEndpoint = $origin . '/api/og-image?type=phone&id=' . rawurlencode($slugOrId);
             $ogImage = gsmResolveAssetUrl($origin, $rawImg, $ogEndpoint);
-            $ogImageAlt = ($ph['name'] ?? 'Phone') . ' — Full Specifications & Price';
+            $ogImageAlt = $phName . ' — Full Specifications';
             break;
         }
     }
@@ -248,6 +271,11 @@ if ($pageTitle === '') {
 
 $html = preg_replace('/<title>[\s\S]*?<\/title>/i', '<title>' . gsmEscapeAttr($pageTitle) . '</title>', $html, 1);
 $html = preg_replace('/<meta[^>]*name=["\']description["\'][^>]*\/?>/i', '<meta name="description" content="' . gsmEscapeAttr($pageDescription) . '" />', $html, 1);
+if (preg_match('/<meta[^>]*name=["\']keywords["\'][^>]*\/?>/i', $html)) {
+    $html = preg_replace('/<meta[^>]*name=["\']keywords["\'][^>]*\/?>/i', '<meta name="keywords" content="' . gsmEscapeAttr($pageKeywords) . '" />', $html, 1);
+} else {
+    $html = preg_replace('/(<meta[^>]*name=["\']robots["\'][^>]*\/?>)/i', '$1' . "\n    " . '<meta name="keywords" content="' . gsmEscapeAttr($pageKeywords) . '" />', $html, 1);
+}
 $html = preg_replace('/<link[^>]*rel=["\']canonical["\'][^>]*\/?>/i', '<link rel="canonical" href="' . gsmEscapeAttr($canonicalUrl) . '" />', $html, 1);
 $html = preg_replace('/<meta[^>]*property=["\']og:type["\'][^>]*\/?>/i', '<meta property="og:type" content="' . gsmEscapeAttr($ogType) . '" />', $html, 1);
 $html = preg_replace('/<meta[^>]*property=["\']og:site_name["\'][^>]*\/?>/i', '<meta property="og:site_name" content="' . gsmEscapeAttr($siteName) . '" />', $html, 1);

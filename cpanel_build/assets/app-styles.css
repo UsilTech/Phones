@@ -2436,6 +2436,10 @@ button:active:not(:disabled) {
   border-color: rgba(255, 255, 255, .1);
 }
 
+.border-white\/30 {
+  border-color: rgba(255, 255, 255, .3);
+}
+
 .bg-\[\#00a854\] {
   background-color: #00a854;
 }
@@ -2795,6 +2799,10 @@ button:active:not(:disabled) {
 
 .bg-slate-900\/60 {
   background-color: rgba(15, 23, 43, .6);
+}
+
+.bg-slate-900\/75 {
+  background-color: rgba(15, 23, 43, .75);
 }
 
 .bg-slate-900\/80 {
@@ -3551,6 +3559,10 @@ button:active:not(:disabled) {
 
 .text-\[0\.9em\] {
   font-size: .9em;
+}
+
+.text-\[8px\] {
+  font-size: 8px;
 }
 
 .text-\[9px\] {

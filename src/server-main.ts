@@ -3055,7 +3055,7 @@ app.get('/sitemap.xml', (req: Request, res: Response) => {
     const phoneLoc = `${origin}/?phone=${encodeURIComponent(phoneSlugOrId)}`;
     const imageUrl = resolveAbsoluteAssetUrl(origin, phone.image);
     urlNodes.push(
-      `  <url>\n    <loc>${escapeXml(phoneLoc)}</loc>\n    <lastmod>${todayIso}</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>0.9</priority>\n    <image:image>\n      <image:loc>${escapeXml(imageUrl)}</image:loc>\n      <image:title>${escapeXml(`${phone.name} Full Specifications and Price`)}</image:title>\n    </image:image>\n  </url>`
+      `  <url>\n    <loc>${escapeXml(phoneLoc)}</loc>\n    <lastmod>${todayIso}</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>0.9</priority>\n    <image:image>\n      <image:loc>${escapeXml(imageUrl)}</image:loc>\n      <image:title>${escapeXml(`${phone.name} Full Specifications`)}</image:title>\n    </image:image>\n  </url>`
     );
   }
 
@@ -3172,15 +3172,44 @@ function injectDynamicSeoIntoHtml(rawHtml: string, req: Request): string {
     const matchedPhone = phonesDatabase.find((p) => matchesPhoneParam(p, decodedPhoneQuery));
     if (matchedPhone) {
       const phoneSlugOrId = deriveCleanPhoneSlug(matchedPhone);
+      const cleanPhoneName = (matchedPhone.name || '').trim();
+      const isLegacyAutoTitle =
+        !!matchedPhone.seoTitle &&
+        matchedPhone.seoTitle.trim() === `${cleanPhoneName} Full Specifications & Price in USD / NGN`;
       pageTitle =
-        matchedPhone.seoTitle ||
-        `${matchedPhone.name} Full Specifications, Reviews & Price ($${matchedPhone.priceUSD} / ₦${matchedPhone.priceNGN.toLocaleString()})`;
+        matchedPhone.seoTitle && !isLegacyAutoTitle
+          ? matchedPhone.seoTitle.trim()
+          : `${cleanPhoneName} Full Specifications`;
+
+      const specParts = [
+        matchedPhone.keyHighlights?.display ? `${matchedPhone.keyHighlights.display} display` : '',
+        matchedPhone.keyHighlights?.processor ? `${matchedPhone.keyHighlights.processor} processor` : '',
+        matchedPhone.keyHighlights?.camera ? `${matchedPhone.keyHighlights.camera} camera` : '',
+        matchedPhone.keyHighlights?.battery ? `${matchedPhone.keyHighlights.battery} battery` : '',
+      ].filter(Boolean);
+      const defaultPhoneDesc =
+        specParts.length > 0
+          ? `Explore full hardware specifications for ${cleanPhoneName}: ${specParts.join(', ')}.`
+          : `Explore full hardware specifications for ${cleanPhoneName}.`;
+      const isLegacyAutoDesc =
+        !!matchedPhone.seoDescription &&
+        /^Explore full hardware specifications for .+ \(\d{4}\):[\s\S]*and verified price\.$/i.test(
+          matchedPhone.seoDescription.trim()
+        );
       pageDescription =
-        matchedPhone.seoDescription ||
-        `${matchedPhone.name} complete specifications: ${matchedPhone.keyHighlights?.display || ''} display, ${matchedPhone.keyHighlights?.processor || ''} processor, ${matchedPhone.keyHighlights?.camera || ''} camera, ${matchedPhone.keyHighlights?.battery || ''} battery, and verified price.`;
+        matchedPhone.seoDescription && !isLegacyAutoDesc
+          ? matchedPhone.seoDescription.trim()
+          : defaultPhoneDesc;
+
+      const isLegacyAutoKeywords =
+        !!matchedPhone.seoKeywords &&
+        !!cleanPhoneName &&
+        matchedPhone.seoKeywords.includes(`${cleanPhoneName} price in Nigeria, ${cleanPhoneName} USD price`);
       pageKeywords =
-        matchedPhone.seoKeywords ||
-        `${matchedPhone.name}, ${matchedPhone.brand}, ${matchedPhone.name} specs, ${matchedPhone.name} price`;
+        matchedPhone.seoKeywords && !isLegacyAutoKeywords
+          ? matchedPhone.seoKeywords.trim()
+          : `${cleanPhoneName}, ${cleanPhoneName} specs, ${cleanPhoneName} price`;
+
       canonicalUrl = `${origin}/?phone=${encodeURIComponent(phoneSlugOrId)}`;
       ogType = 'product';
       const mpAny = matchedPhone as any;
@@ -3191,7 +3220,7 @@ function injectDynamicSeoIntoHtml(rawHtml: string, req: Request): string {
         '';
       const phoneOgEndpoint = `${origin}/api/og-image?type=phone&id=${encodeURIComponent(phoneSlugOrId)}`;
       ogImage = resolveAbsoluteAssetUrl(origin, phoneRawImg, phoneOgEndpoint);
-      ogImageAlt = `${matchedPhone.name} — Full Specifications & Price`;
+      ogImageAlt = `${cleanPhoneName} — Full Specifications`;
 
       const approvedReviews = reviewsDatabase.filter(
         (r) => r.phoneId === matchedPhone.id && r.status === 'approved'

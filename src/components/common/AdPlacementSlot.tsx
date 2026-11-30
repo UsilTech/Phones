@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { AdPlacementId, ActiveTab } from '../../types';
 import { DEFAULT_AD_PLACEMENTS } from '../../data/seedData';
-import { ExternalLink, ArrowRight, Megaphone } from 'lucide-react';
+import { ExternalLink, ArrowRight } from 'lucide-react';
 
 interface AdPlacementSlotProps {
   placementId: AdPlacementId;
@@ -146,8 +146,6 @@ export default function AdPlacementSlot({ placementId, className = '' }: AdPlace
   const hasVisibleImage = Boolean(activeImageSrc && !imgFailedCompletely);
 
   // Ensure an enabled banner slot never collapses to 0px if all text fields were cleared and no image is active
-  const displayBadgeText =
-    placement.badgeText || (!hasVisibleImage ? defaultConfig.badgeText || 'Featured' : '');
   const displayTitle =
     placement.title || (!hasVisibleImage && !placement.subtitle ? defaultConfig.title : '');
   const displaySubtitle = placement.subtitle || '';
@@ -231,49 +229,63 @@ export default function AdPlacementSlot({ placementId, className = '' }: AdPlace
     return (
       <div
         role="region"
-        aria-label={displayBadgeText || 'Top Partner Highlight'}
+        aria-label={displayTitle || 'Advertisement'}
         data-slot-position="header_top"
-        className={`w-full bg-gradient-to-r from-[#031d10] via-[#072417] to-[#031d10] border-b border-emerald-500/25 text-white transition-all shadow-inner ${className}`}
+        className={`relative w-full bg-gradient-to-r from-[#031d10] via-[#072417] to-[#031d10] border-b border-emerald-500/25 text-white transition-all shadow-inner ${className}`}
       >
-        {/* Banner / Sponsored Content View */}
+        {!hasVisibleImage && (
+          <span
+            aria-hidden="true"
+            title="Ad"
+            className="absolute top-1.5 right-2 z-10 w-5 h-5 rounded-full bg-slate-900/80 text-white border border-white/30 text-[8px] font-bold flex items-center justify-center pointer-events-none select-none shadow-sm"
+          >
+            Ad
+          </span>
+        )}
+
+        {/* Banner Content View */}
         {showBanner && (
           <div className="w-full px-[calc(1rem-5px)] sm:px-[calc(2rem-5px)] lg:px-[calc(3rem-5px)] py-2 sm:py-2.5 space-y-2">
             {hasVisibleImage && (
               <div className="flex items-center justify-center">
-                {targetUrl ? (
-                  <a
-                    href={targetUrl}
-                    target={placement.openInNewTab && /^https?:\/\//i.test(targetUrl) ? '_blank' : undefined}
-                    rel={placement.openInNewTab && /^https?:\/\//i.test(targetUrl) ? 'noopener noreferrer' : undefined}
-                    onClick={handleLearnMoreClick}
-                    className="inline-block max-w-full cursor-pointer"
-                  >
+                <div className="relative inline-block max-w-full">
+                  {targetUrl ? (
+                    <a
+                      href={targetUrl}
+                      target={placement.openInNewTab && /^https?:\/\//i.test(targetUrl) ? '_blank' : undefined}
+                      rel={placement.openInNewTab && /^https?:\/\//i.test(targetUrl) ? 'noopener noreferrer' : undefined}
+                      onClick={handleLearnMoreClick}
+                      className="inline-block max-w-full cursor-pointer"
+                    >
+                      <img
+                        src={activeImageSrc}
+                        onError={handleImageError}
+                        alt={displayTitle || 'Advertisement'}
+                        className="w-auto h-auto max-w-full block rounded"
+                      />
+                    </a>
+                  ) : (
                     <img
                       src={activeImageSrc}
                       onError={handleImageError}
-                      alt={displayTitle || 'Header Partner'}
+                      alt={displayTitle || 'Advertisement'}
                       className="w-auto h-auto max-w-full block rounded"
                     />
-                  </a>
-                ) : (
-                  <img
-                    src={activeImageSrc}
-                    onError={handleImageError}
-                    alt={displayTitle || 'Header Partner'}
-                    className="w-auto h-auto max-w-full block rounded"
-                  />
-                )}
+                  )}
+                  <span
+                    aria-hidden="true"
+                    title="Ad"
+                    className="absolute top-1.5 right-1.5 z-10 w-5 h-5 rounded-full bg-slate-900/75 text-white border border-white/30 backdrop-blur-xs text-[8px] font-bold flex items-center justify-center pointer-events-none select-none shadow-sm"
+                  >
+                    Ad
+                  </span>
+                </div>
               </div>
             )}
 
-            {(displayBadgeText || displayTitle || displaySubtitle || hasLearnMore) && (
+            {(displayTitle || displaySubtitle || hasLearnMore) && (
               <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
                 <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                  {displayBadgeText && (
-                    <span className="font-mono text-[10px] uppercase font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-500/40 px-2 py-0.5 rounded-full shrink-0">
-                      {displayBadgeText}
-                    </span>
-                  )}
                   {displayTitle && (
                     <span className="font-semibold text-white truncate">
                       {displayTitle}
@@ -312,21 +324,18 @@ export default function AdPlacementSlot({ placementId, className = '' }: AdPlace
         {/* Script / HTML ad code view */}
         {(placement.adType === 'script' || placement.adType === 'both') && (
           <div className={`w-full px-3 py-2 bg-[#02130a]/90 ${showBanner ? 'border-t border-emerald-950/80' : ''}`}>
-            {!showBanner && (
-              <div className="flex items-center justify-between text-[10px] text-slate-400 mb-1.5 max-w-7xl mx-auto">
-                <span className="font-mono uppercase text-emerald-400 font-semibold">{displayBadgeText || 'Featured Highlight'}</span>
-                {hasLearnMore && targetUrl && (
-                  <a
-                    href={targetUrl}
-                    target={placement.openInNewTab && /^https?:\/\//i.test(targetUrl) ? '_blank' : undefined}
-                    rel={placement.openInNewTab && /^https?:\/\//i.test(targetUrl) ? 'noopener noreferrer' : undefined}
-                    onClick={handleLearnMoreClick}
-                    className="text-emerald-400 hover:text-emerald-300 underline inline-flex items-center gap-1 text-[11px]"
-                  >
-                    <span>{learnMoreLabel}</span>
-                    <ExternalLink className="w-2.5 h-2.5" />
-                  </a>
-                )}
+            {!showBanner && hasLearnMore && targetUrl && (
+              <div className="flex items-center justify-end text-[10px] text-slate-400 mb-1.5 max-w-7xl mx-auto pr-7">
+                <a
+                  href={targetUrl}
+                  target={placement.openInNewTab && /^https?:\/\//i.test(targetUrl) ? '_blank' : undefined}
+                  rel={placement.openInNewTab && /^https?:\/\//i.test(targetUrl) ? 'noopener noreferrer' : undefined}
+                  onClick={handleLearnMoreClick}
+                  className="text-emerald-400 hover:text-emerald-300 underline inline-flex items-center gap-1 text-[11px]"
+                >
+                  <span>{learnMoreLabel}</span>
+                  <ExternalLink className="w-2.5 h-2.5" />
+                </a>
               </div>
             )}
             <div
@@ -342,57 +351,69 @@ export default function AdPlacementSlot({ placementId, className = '' }: AdPlace
   return (
     <div
       role="region"
-      aria-label={displayBadgeText || 'Featured Partner'}
+      aria-label={displayTitle || 'Advertisement'}
       data-slot-position={placementId}
-      className={`w-full rounded-2xl bg-white dark:bg-slate-900 border border-emerald-500/30 dark:border-emerald-500/25 shadow-sm overflow-hidden transition-all ${className}`}
+      className={`relative w-full rounded-2xl bg-white dark:bg-slate-900 border border-emerald-500/30 dark:border-emerald-500/25 shadow-sm overflow-hidden transition-all ${className}`}
     >
-      {/* Banner / Sponsored Content View */}
+      {!hasVisibleImage && (
+        <span
+          aria-hidden="true"
+          title="Ad"
+          className="absolute top-2.5 right-2.5 z-10 w-6 h-6 rounded-full bg-slate-900/75 text-white border border-white/30 backdrop-blur-xs text-[9px] font-bold flex items-center justify-center pointer-events-none select-none shadow-sm"
+        >
+          Ad
+        </span>
+      )}
+
+      {/* Banner Content View */}
       {showBanner && (
         <div className="p-4 sm:p-5 space-y-4 bg-gradient-to-r from-emerald-50/60 via-white to-emerald-50/40 dark:from-[#061a11]/90 dark:via-slate-900 dark:to-[#061a11]/70">
           {hasVisibleImage && (
             <div className="flex items-center justify-center">
-              {targetUrl ? (
-                <a
-                  href={targetUrl}
-                  target={placement.openInNewTab && /^https?:\/\//i.test(targetUrl) ? '_blank' : undefined}
-                  rel={placement.openInNewTab && /^https?:\/\//i.test(targetUrl) ? 'noopener noreferrer' : undefined}
-                  onClick={handleLearnMoreClick}
-                  className="inline-block max-w-full cursor-pointer"
-                >
+              <div className="relative inline-block max-w-full">
+                {targetUrl ? (
+                  <a
+                    href={targetUrl}
+                    target={placement.openInNewTab && /^https?:\/\//i.test(targetUrl) ? '_blank' : undefined}
+                    rel={placement.openInNewTab && /^https?:\/\//i.test(targetUrl) ? 'noopener noreferrer' : undefined}
+                    onClick={handleLearnMoreClick}
+                    className="inline-block max-w-full cursor-pointer"
+                  >
+                    <img
+                      src={activeImageSrc}
+                      onError={handleImageError}
+                      alt={displayTitle || 'Advertisement'}
+                      loading="lazy"
+                      decoding="async"
+                      referrerPolicy="no-referrer"
+                      className="w-auto h-auto max-w-full block rounded-xl"
+                    />
+                  </a>
+                ) : (
                   <img
                     src={activeImageSrc}
                     onError={handleImageError}
-                    alt={displayTitle || 'Featured Partner'}
+                    alt={displayTitle || 'Advertisement'}
                     loading="lazy"
                     decoding="async"
                     referrerPolicy="no-referrer"
                     className="w-auto h-auto max-w-full block rounded-xl"
                   />
-                </a>
-              ) : (
-                <img
-                  src={activeImageSrc}
-                  onError={handleImageError}
-                  alt={displayTitle || 'Featured Partner'}
-                  loading="lazy"
-                  decoding="async"
-                  referrerPolicy="no-referrer"
-                  className="w-auto h-auto max-w-full block rounded-xl"
-                />
-              )}
+                )}
+                <span
+                  aria-hidden="true"
+                  title="Ad"
+                  className="absolute top-2 right-2 z-10 w-6 h-6 rounded-full bg-slate-900/75 text-white border border-white/30 backdrop-blur-xs text-[9px] font-bold flex items-center justify-center pointer-events-none select-none shadow-sm"
+                >
+                  Ad
+                </span>
+              </div>
             </div>
           )}
 
-          {(displayBadgeText || displayTitle || displaySubtitle || hasLearnMore) && (
+          {(displayTitle || displaySubtitle || hasLearnMore) && (
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-              <div className="space-y-1.5 flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="site-badge inline-flex items-center gap-1 text-[9px] font-mono uppercase tracking-wider font-bold px-1.5 py-px rounded bg-emerald-600 text-white">
-                    <Megaphone className="w-2.5 h-2.5" />
-                    <span>{displayBadgeText || 'Sponsored'}</span>
-                  </span>
-                </div>
-
+              <div className={`space-y-1.5 flex-1 min-w-0 ${!hasVisibleImage ? 'pr-8' : ''}`}>
                 {displayTitle && (
                   <h3 className="font-bold text-slate-900 dark:text-white text-sm sm:text-base font-['Space_Grotesk'] leading-snug">
                     {displayTitle}
@@ -436,28 +457,22 @@ export default function AdPlacementSlot({ placementId, className = '' }: AdPlace
             showBanner ? 'border-t border-slate-200/80 dark:border-slate-800/80' : ''
           }`}
         >
-          {!showBanner && (
-            <div className="flex items-center justify-between gap-2 mb-2">
-              <span className="site-badge inline-flex items-center gap-1 text-[9px] font-mono uppercase tracking-wider font-semibold px-1.5 py-px rounded bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
-                {displayBadgeText || 'Sponsored'}
-              </span>
-
-              {hasLearnMore && targetUrl && (
-                <a
-                  href={targetUrl}
-                  target={placement.openInNewTab && /^https?:\/\//i.test(targetUrl) ? '_blank' : undefined}
-                  rel={placement.openInNewTab && /^https?:\/\//i.test(targetUrl) ? 'noopener noreferrer' : undefined}
-                  onClick={handleLearnMoreClick}
-                  className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
-                >
-                  <span>{learnMoreLabel}</span>
-                  {placement.openInNewTab && /^https?:\/\//i.test(targetUrl) ? (
-                    <ExternalLink className="w-3 h-3" />
-                  ) : (
-                    <ArrowRight className="w-3 h-3" />
-                  )}
-                </a>
-              )}
+          {!showBanner && hasLearnMore && targetUrl && (
+            <div className="flex items-center justify-end gap-2 mb-2 pr-8">
+              <a
+                href={targetUrl}
+                target={placement.openInNewTab && /^https?:\/\//i.test(targetUrl) ? '_blank' : undefined}
+                rel={placement.openInNewTab && /^https?:\/\//i.test(targetUrl) ? 'noopener noreferrer' : undefined}
+                onClick={handleLearnMoreClick}
+                className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
+              >
+                <span>{learnMoreLabel}</span>
+                {placement.openInNewTab && /^https?:\/\//i.test(targetUrl) ? (
+                  <ExternalLink className="w-3 h-3" />
+                ) : (
+                  <ArrowRight className="w-3 h-3" />
+                )}
+              </a>
             </div>
           )}
 

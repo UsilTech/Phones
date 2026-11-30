@@ -221,8 +221,19 @@ export default function JsonLdScript() {
         releaseDate: selectedPhone.releaseDate || String(selectedPhone.releaseYear),
         image: productImages,
         description:
-          selectedPhone.seoDescription ||
-          `${selectedPhone.name} full smartphone specifications, global price ($${selectedPhone.priceUSD} / ₦${selectedPhone.priceNGN.toLocaleString()}), ${selectedPhone.keyHighlights?.display || ''} display, ${selectedPhone.keyHighlights?.processor || ''} processor, ${selectedPhone.keyHighlights?.camera || ''} camera, and ${selectedPhone.keyHighlights?.battery || ''} battery.`,
+          selectedPhone.seoDescription &&
+          !/^Explore full hardware specifications for .+ \(\d{4}\):[\s\S]*and verified price\.$/i.test(
+            selectedPhone.seoDescription.trim()
+          )
+            ? selectedPhone.seoDescription
+            : `Explore full hardware specifications for ${selectedPhone.name}: ${[
+                selectedPhone.keyHighlights?.display ? `${selectedPhone.keyHighlights.display} display` : '',
+                selectedPhone.keyHighlights?.processor ? `${selectedPhone.keyHighlights.processor} processor` : '',
+                selectedPhone.keyHighlights?.camera ? `${selectedPhone.keyHighlights.camera} camera` : '',
+                selectedPhone.keyHighlights?.battery ? `${selectedPhone.keyHighlights.battery} battery` : '',
+              ]
+                .filter(Boolean)
+                .join(', ')}.`,
         brand: {
           '@type': 'Brand',
           name: selectedPhone.brand,

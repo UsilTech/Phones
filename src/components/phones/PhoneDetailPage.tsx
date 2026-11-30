@@ -227,13 +227,53 @@ export default function PhoneDetailPage({ phone, onBack }: PhoneDetailPageProps)
     recordPhoneView(phone.id);
   }, [phone.id]);
 
+  const cleanPhoneName = (phone.name || '').trim();
+  const isLegacyAutoTitle =
+    !!phone.seoTitle &&
+    phone.seoTitle.trim() === `${cleanPhoneName} Full Specifications & Price in USD / NGN`;
+  const resolvedSeoTitle =
+    phone.seoTitle && !isLegacyAutoTitle
+      ? phone.seoTitle.trim()
+      : `${cleanPhoneName} Full Specifications`;
+
+  const specSummaryList = [
+    phone.keyHighlights.display,
+    phone.keyHighlights.processor,
+    phone.keyHighlights.camera,
+    phone.keyHighlights.battery,
+  ]
+    .map(sanitizeSpecDisplay)
+    .filter(Boolean);
+  const defaultSeoDescription =
+    specSummaryList.length > 0
+      ? `Explore full hardware specifications for ${cleanPhoneName}: ${specSummaryList.join(', ')}.`
+      : `Explore full hardware specifications for ${cleanPhoneName}.`;
+  const isLegacyAutoDesc =
+    !!phone.seoDescription &&
+    /^Explore full hardware specifications for .+ \(\d{4}\):[\s\S]*and verified price\.$/i.test(
+      phone.seoDescription.trim()
+    );
+  const resolvedSeoDescription =
+    phone.seoDescription && !isLegacyAutoDesc
+      ? phone.seoDescription.trim()
+      : defaultSeoDescription;
+
+  const isLegacyAutoKeywords =
+    !!phone.seoKeywords &&
+    !!cleanPhoneName &&
+    phone.seoKeywords.includes(`${cleanPhoneName} price in Nigeria, ${cleanPhoneName} USD price`);
+  const resolvedSeoKeywords =
+    phone.seoKeywords && !isLegacyAutoKeywords
+      ? phone.seoKeywords.trim()
+      : `${cleanPhoneName}, ${cleanPhoneName} specs, ${cleanPhoneName} price`;
+
   // Dynamic SEO, OpenGraph image, and X/Twitter card metadata for this phone
   useSeoMeta({
-    title: phone.seoTitle || `${phone.name} — Full Specs, Global Price & Review`,
-    description: phone.seoDescription || `${phone.name}${phone.releaseYear ? ` (${phone.releaseYear})` : ''} full specifications: ${[phone.keyHighlights.display, phone.keyHighlights.processor, phone.keyHighlights.camera, phone.keyHighlights.battery].map(sanitizeSpecDisplay).filter(Boolean).join(', ')}. Global price: $${phone.priceUSD} / ₦${phone.priceNGN.toLocaleString()}.`,
-    keywords: phone.seoKeywords || `${phone.name}, ${phone.brand}, ${phone.name} specs, ${phone.name} price, ${phone.keyHighlights.processor}, smartphone review`,
+    title: resolvedSeoTitle,
+    description: resolvedSeoDescription,
+    keywords: resolvedSeoKeywords,
     image: phone.image,
-    imageAlt: `${phone.name} official device photo and full specifications`,
+    imageAlt: `${cleanPhoneName} official device photo and full specifications`,
     type: 'product',
     canonicalPath: `/?phone=${encodeURIComponent((phone as any).slug || phone.id)}`,
   });
@@ -771,7 +811,7 @@ export default function PhoneDetailPage({ phone, onBack }: PhoneDetailPageProps)
               {/* SOCIAL MEDIA SHARING ROW ABOVE REVIEW CARD */}
               <div className="!mt-[25px]">
                 <SocialShareBar
-                  title={`${phone.name} Full Specifications, Review & Price`}
+                  title={resolvedSeoTitle}
                   path={`/?phone=${encodeURIComponent(((phone as any).slug || phone.id))}`}
                 />
               </div>

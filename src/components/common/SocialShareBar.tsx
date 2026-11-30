@@ -42,7 +42,7 @@ export default function SocialShareBar({ title, path, className = '' }: SocialSh
   const shareTitle = (() => {
     if (title) return stripTrailingSiteNameSuffix(title);
     if (selectedArticle) return stripTrailingSiteNameSuffix(selectedArticle.title);
-    if (selectedPhone) return `${selectedPhone.name} Full Specifications & Price`;
+    if (selectedPhone) return `${selectedPhone.name} Full Specifications`;
     if (activeTab === 'brands' && selectedBrand) return `${selectedBrand.name} Smartphones`;
     if (typeof document !== 'undefined' && document.title) return stripTrailingSiteNameSuffix(document.title);
     return 'GsmScope — Global Phone Specs, Reviews and Prices';

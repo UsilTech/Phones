@@ -1136,6 +1136,25 @@ export default function AdminDashboardModal() {
 
   const openEditPhoneForm = (phone: Phone) => {
     const cloned: Phone = JSON.parse(JSON.stringify(phone));
+    const trimmedName = (cloned.name || '').trim();
+    if (cloned.seoTitle && cloned.seoTitle.trim() === `${trimmedName} Full Specifications & Price in USD / NGN`) {
+      cloned.seoTitle = '';
+    }
+    if (
+      cloned.seoKeywords &&
+      trimmedName &&
+      cloned.seoKeywords.includes(`${trimmedName} price in Nigeria, ${trimmedName} USD price`)
+    ) {
+      cloned.seoKeywords = '';
+    }
+    if (
+      cloned.seoDescription &&
+      /^Explore full hardware specifications for .+ \(\d{4}\):[\s\S]*and verified price\.$/i.test(
+        cloned.seoDescription.trim()
+      )
+    ) {
+      cloned.seoDescription = '';
+    }
     setEditingPhoneId(phone.id);
     setPhoneDraft(cloned);
     setPhoneUsdText(cloned.priceUSD !== undefined && cloned.priceUSD !== null ? String(cloned.priceUSD) : '');
@@ -1225,9 +1244,21 @@ export default function AdminDashboardModal() {
       ? Number(yearMatch[1])
       : Number(phoneDraft.releaseYear) || new Date().getFullYear();
 
-    const defaultSeoTitle = `${phoneDraft.name.trim()} Full Specifications & Price in USD / NGN`;
-    const defaultSeoKeywords = `${phoneDraft.name.trim()}, ${phoneDraft.brand.trim()}, ${phoneDraft.name.trim()} specs, ${phoneDraft.name.trim()} price in Nigeria, ${phoneDraft.name.trim()} USD price, ${phoneDraft.keyHighlights.processor}, ${phoneDraft.keyHighlights.camera}`;
-    const defaultSeoDescription = `Explore full hardware specifications for ${phoneDraft.name.trim()} (${derivedReleaseYear}): ${phoneDraft.keyHighlights.display}, ${phoneDraft.keyHighlights.processor}, ${phoneDraft.keyHighlights.camera}, ${phoneDraft.keyHighlights.battery} battery, and verified price.`;
+    const cleanPhoneName = phoneDraft.name.trim();
+    const defaultSeoTitle = `${cleanPhoneName} Full Specifications`;
+    const defaultSeoKeywords = `${cleanPhoneName}, ${cleanPhoneName} specs, ${cleanPhoneName} price`;
+    const defaultSpecParts = [
+      phoneDraft.keyHighlights.display,
+      phoneDraft.keyHighlights.processor,
+      phoneDraft.keyHighlights.camera,
+      phoneDraft.keyHighlights.battery ? `${phoneDraft.keyHighlights.battery} battery` : '',
+    ]
+      .map((s) => (s || '').trim())
+      .filter(Boolean);
+    const defaultSeoDescription =
+      defaultSpecParts.length > 0
+        ? `Explore full hardware specifications for ${cleanPhoneName}: ${defaultSpecParts.join(', ')}.`
+        : `Explore full hardware specifications for ${cleanPhoneName}.`;
 
     const finalPhone: Phone = {
       ...phoneDraft,
@@ -2235,7 +2266,7 @@ export default function AdminDashboardModal() {
                     seoTitle: e.target.value,
                   }))
                 }
-                placeholder={`${draft.name || 'Phone Model'} Full Specifications & Price`}
+                placeholder={`${draft.name || 'Vivo X300 Pro'} Full Specifications`}
                 className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
               />
             </div>
@@ -2252,7 +2283,7 @@ export default function AdminDashboardModal() {
                     seoKeywords: e.target.value,
                   }))
                 }
-                placeholder={`${draft.name || 'Phone'}, ${draft.brand || 'Brand'} specs, price in Nigeria, USD price, 5G phone`}
+                placeholder={`${draft.name || 'Vivo X300 Ultra'}, ${draft.name || 'Vivo X300 Ultra'} specs, ${draft.name || 'Vivo X300 Ultra'} price`}
                 className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
               />
             </div>
@@ -2269,7 +2300,7 @@ export default function AdminDashboardModal() {
                     seoDescription: e.target.value,
                   }))
                 }
-                placeholder="Custom search engine snippet describing key specs, camera, battery, and verified market price..."
+                placeholder="Custom search engine snippet describing key display, processor, camera, and battery specifications..."
                 className="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
               />
             </div>
@@ -5884,35 +5915,19 @@ export default function AdminDashboardModal() {
                                     1. Banner Copy, Creative Image &amp; Learn More Button
                                   </div>
 
-                                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                    <div className="sm:col-span-2">
-                                      <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                                        Ad Headline / Title
-                                      </label>
-                                      <input
-                                        type="text"
-                                        value={item.title}
-                                        onChange={(e) =>
-                                          updatePlacementField(placementId, { title: e.target.value })
-                                        }
-                                        placeholder="Enter promotional headline..."
-                                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 text-xs font-semibold"
-                                      />
-                                    </div>
-                                    <div>
-                                      <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                                        Sponsor Badge Label
-                                      </label>
-                                      <input
-                                        type="text"
-                                        value={item.badgeText}
-                                        onChange={(e) =>
-                                          updatePlacementField(placementId, { badgeText: e.target.value })
-                                        }
-                                        placeholder="Sponsored"
-                                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 text-xs font-mono"
-                                      />
-                                    </div>
+                                  <div>
+                                    <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                                      Ad Headline / Title
+                                    </label>
+                                    <input
+                                      type="text"
+                                      value={item.title}
+                                      onChange={(e) =>
+                                        updatePlacementField(placementId, { title: e.target.value })
+                                      }
+                                      placeholder="Enter promotional headline..."
+                                      className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 text-xs font-semibold"
+                                    />
                                   </div>
 
                                   <div>
